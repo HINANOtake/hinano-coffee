@@ -412,7 +412,7 @@ body{font-family:'Segoe UI','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-seri
 }
 
 /* Score */
-.screen--score{align-items:center;justify-content:center;text-align:center;background:linear-gradient(135deg,#FFF8F0,#F5EDE0);gap:10px;padding:48px}
+.screen--score{align-items:center;justify-content:center;text-align:center;background:linear-gradient(135deg,#FFF8F0,#F5EDE0);gap:10px;padding:32px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px));overflow-y:auto}
 .score-title{font-size:1rem;color:var(--text-dim);letter-spacing:.15em}
 .score-rank{font-size:6rem;font-weight:900;line-height:1}
 .score-rank.rank-s{color:var(--gold)}.score-rank.rank-a{color:var(--mint-dark)}.score-rank.rank-b{color:var(--green)}.score-rank.rank-c{color:var(--brown)}.score-rank.rank-d{color:var(--red)}
@@ -420,7 +420,10 @@ body{font-family:'Segoe UI','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-seri
 .score-detail{text-align:center}
 .score-detail-value{font-size:1.1rem;font-weight:800;color:var(--brown)}
 .score-detail-label{font-size:.68rem;color:var(--text-dim)}
-.score-actions{display:flex;gap:16px}
+.score-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.score-actions .btn{white-space:nowrap}
+.score-note{max-width:340px;margin:-6px auto 18px;padding:0;font-size:.82rem;line-height:1.7;text-align:center;color:var(--text)}
+.score-note:empty{display:none}
 
 /* Modal */
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center}
@@ -1150,7 +1153,7 @@ body{font-family:'Segoe UI','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-seri
       </div>
       <div class="panel">
         <div class="panel-title">📖 遊び方</div>
-        <div class="bean-info" style="margin-bottom:0" id="hintArea">① 「コーヒー」タブで豆を仕入れて焙煎する<br>② ブレンドを作ってメニューに載せる<br>③ 「店舗」タブで「今週の取り組み」を1つ選ぶ（変えるまで毎週続く）<br>④ 下の「▶ 開店する」で時間が進み、お客さんが来る（タブを開いているあいだは止まる）<br>⑤ レポートとアドバイスを見て、次の手を考える<br><br>季節や流行の味に合わせると売上が伸びます。店が大きくなると家賃も上がるので、人気と品質を保ちましょう。10年後の所持金（移転した店と道具の値打ちも半分数える）でランクが決まります。</div>
+        <div class="bean-info" style="margin-bottom:0" id="hintArea">① 「コーヒー」タブで豆を仕入れて焙煎する<br>② ブレンドを作ってメニューに載せる<br>③ 「店舗」タブで「今週の取り組み」を1つ選ぶ（変えるまで毎週続く）<br>④ 下の「▶ 開店する」で時間が進み、お客さんが来る（タブを開いているあいだは止まる）<br>⑤ 店の下の「先週の結果」と「今週の一手」を見て、次の手を考える<br><br>常連さん・頼まれごと・試作・小改装・年の目標など、遊べることは年を追って増えていきます。10年を終えると2号店（オフィス街）で始められます。<br><br>季節や流行の味に合わせると売上が伸びます。店が大きくなると家賃も上がるので、人気と品質を保ちましょう。10年後の所持金（移転した店と道具の値打ちも半分数える）でランクが決まります。</div>
       </div>
     </div>
   </div>
@@ -1189,6 +1192,7 @@ body{font-family:'Segoe UI','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-seri
     <div class="score-detail"><div class="score-detail-value" id="scoreShopLevel">1</div><div class="score-detail-label">店レベル</div></div>
     <div class="score-detail"><div class="score-detail-value" id="scoreRegulars">0</div><div class="score-detail-label">常連客数</div></div>
   </div>
+  <div class="score-note" id="scoreNote"></div>
   <div class="score-actions">
     <button class="btn btn-mint" id="btnContinue">☕ 続けてプレイ</button>
     <button class="btn btn-outline" id="btnRetry">🔄 最初から</button>
@@ -6297,6 +6301,12 @@ function showScoreScreen(){
   dom.scoreShopLevel.textContent='Lv.'+state.shopLevel+' ('+state.shopXp+'XP)';
   dom.scoreRegulars.textContent=state.regulars.unlocked.length+'人';
   if(!state.recorded){state.recorded=true;addRecord({rank:rank,score:m,lv:state.shopLevel,at:Date.now()});saveClear()}
+  // 締めの一言：常連の一杯・目標・次の遊び（2号店）
+  var nf=Object.keys(state.favCups||{}).length,note=[];
+  if(nf) note.push('☕ 常連の一杯 '+nf+'杯を記録しました');
+  if(state.goalsDone) note.push('🎯 年の目標を '+state.goalsDone+'回 達成');
+  note.push(state.branch?'🏢 2号店の10年、おつかれさまでした。タイトルから、また2号店で始められます。':'🏢 2号店（オフィス街）が開きました。タイトルの「2号店で始める」から、看板ブレンドを持って始められます。');
+  dom.scoreNote=dom.scoreNote||document.getElementById('scoreNote');dom.scoreNote.innerHTML=note.join('<br>');
   showScreen('score');
 }
 
@@ -6400,7 +6410,8 @@ function titleRender(){
 var TITLE_HOWTO=[
   {h:'1. 豆を焙煎する',b:'<p>「コーヒー」タブで生豆を選んで START。豆の色と、はじける音（1ハゼ・2ハゼ）を見て STOP します。</p><p>止めどきは豆ごとに違います。ぴったりで止めるほど品質が上がり、混ぜ方・火加減・冷まし方でさらに上積みできます。</p>'},
   {h:'2. ブレンドを作って売る',b:'<p>焙煎した豆を混ぜてブレンドを作り、店頭メニュー（3枠）に載せます。</p><p>「店舗」タブで今週の取り組みを選び、「▶ 開店する」で時間を進めます。季節・天気・流行の味に合うと、お客さんが増えます。</p>'},
-  {h:'3. 10年で店を育てる',b:'<p>営業して実績がたまると、経営タブで店を広げられます（工事費がかかり、家賃も上がる）。満席で断る人が出てきたら広げどき、人手が足りなければスタッフを雇います。駅前や大通りへの移転もできます。</p><p>焙煎に慣れた豆は、ふだんの焙煎をスタッフに任せられます。</p><p>年に1回の大会で勝つとブランド効果がつきます。10年後の所持金と店・道具の値打ちでランクが決まります。</p>'}
+  {h:'3. 10年で店を育てる',b:'<p>営業して実績がたまると、経営タブで店を広げられます（工事費がかかり、家賃も上がる）。満席で断る人が出てきたら広げどき、人手が足りなければスタッフを雇います。駅前や大通りへの移転もできます。スタッフは「提供」か「接客」に回せて、研修で腕も上がります。拡張のあいだには、席や受け渡し台を足す小改装も。</p><p>焙煎に慣れた豆は、ふだんの焙煎をスタッフに任せられます。</p><p>年に1回の大会で勝つとブランド効果がつきます。10年後の所持金と店・道具の値打ちでランクが決まります。</p>'},
+  {h:'4. 店の下を見ながら',b:'<p>店の下には「先週の結果」と「今週の一手」が出ます。迷ったら一手を押すと、その欄まで開きます。出来事の行も、押すと詳しく読めます。</p><p>好きな味が店頭にあると、常連さんが通ってくれます。頼まれごとや試作の課題は札から。常連が同じ配合を2回気に入ると「常連の一杯」として記録に残ります。</p><p>広告・大会・顧問・商標・隣県対決は、年を追って少しずつ開きます。年末には振り返りと来年の目標。10年を終えると、2号店（オフィス街）で始められます。</p>'}
 ];
 function titleSheetOpen(kind){
   var h='';
